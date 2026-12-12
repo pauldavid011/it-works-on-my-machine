@@ -1,25 +1,38 @@
+"""Entry for the It Works on My Machine one-line excuse bounty.
+
+Writes a single fixed excuse line to entry.txt inside the output
+directory named by MAKEFUN_OUTPUT_DIR (falling back to /output).
+"""
+
 import os
 import sys
 
-# Gate mirrors RULES.txt: 1-200 chars, one line, not only whitespace.
-LINE = "My Mac ignores case, Linux doesn't, so Config.json loaded for me and vanished for the 3 a.m. deploy while the whole team watched."
+LINE = (
+    "My Mac ignores case, Linux doesn't, so Config.json loaded for me "
+    "and vanished for the 3 a.m. deploy while the whole team watched."
+)
+
+
+def line_is_valid(text):
+    """Check the one-line gate: 1-200 chars, one line, not blank."""
+    if not 1 <= len(text) <= 200:
+        return False
+    if "\n" in text or "\r" in text:
+        return False
+    return bool(text.strip())
+
 
 def main():
-    text = LINE.strip()
-    if not 1 <= len(text) <= 200:
-        print(f"gate fail: length {len(text)} not in 1-200", file=sys.stderr)
-        sys.exit(1)
-    if "\n" in text or "\r" in text:
-        print("gate fail: not a single line", file=sys.stderr)
-        sys.exit(1)
-    if not text.strip():
-        print("gate fail: only whitespace", file=sys.stderr)
-        sys.exit(1)
-    outdir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(outdir, exist_ok=True)
-    path = os.path.join(outdir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
+    # Gate first: an invalid line must never reach the output file.
+    if not line_is_valid(LINE):
+        return 1
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    target = os.path.join(out_dir, "entry.txt")
+    with open(target, "w", encoding="utf-8", newline="") as handle:
+        handle.write(LINE)
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
